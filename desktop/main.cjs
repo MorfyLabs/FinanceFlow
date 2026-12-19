@@ -4,7 +4,7 @@ const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const path = require("node:path");
 
-const APP_URL = "https://kaykyferro.github.io/FinanceFlow/";
+const APP_URL = "https://morfylabs.github.io/FinanceFlow/";
 const APP_ORIGIN = new URL(APP_URL).origin;
 const EXTERNAL_HOSTS = new Set(["drive.google.com", "github.com"]);
 let mainWindow;

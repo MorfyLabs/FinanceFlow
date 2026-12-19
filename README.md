@@ -28,7 +28,7 @@ O **FinanceFlow** é uma aplicação de gestão para pequenos negócios que reú
 
 Os dados são armazenados primeiro no próprio dispositivo, usando **IndexedDB**. A sincronização compartilhada é opcional e utiliza uma pasta do **Google Drive** escolhida pelo usuário. Não existe uma API própria, servidor de aplicação, banco PostgreSQL ou sistema de contas FinanceFlow nesta versão.
 
-**Aplicação publicada:** [abrir FinanceFlow](https://kaykyferro.github.io/FinanceFlow/)
+**Aplicação publicada:** [abrir FinanceFlow](https://morfylabs.github.io/FinanceFlow/)
 
 ## Funcionalidades
 
@@ -128,7 +128,7 @@ Os tokens de acesso permanecem em memória e não são gravados no armazenamento
 
 Acesse:
 
-**[https://kaykyferro.github.io/FinanceFlow/](https://kaykyferro.github.io/FinanceFlow/)**
+**[https://morfylabs.github.io/FinanceFlow/](https://morfylabs.github.io/FinanceFlow/)**
 
 O FinanceFlow pode ser usado diretamente no navegador. Para instalar como aplicativo, abra **Configurações → Instalação e atualizações** e selecione **Instalar no dispositivo**, quando a opção estiver disponível. Também é possível usar o menu de instalação do navegador.
 
@@ -206,7 +206,7 @@ A configuração do Drive precisa ser feita pelo responsável pela implantação
 3. Configure a tela de consentimento OAuth e os usuários de teste/publicação.
 4. Crie um OAuth Client ID do tipo **Web application**.
 5. Cadastre as origens autorizadas, incluindo:
-   - `https://kaykyferro.github.io`
+   - `https://morfylabs.github.io`
    - `http://localhost:8000`
 6. Crie uma chave de API para o Picker e restrinja-a aos domínios e APIs necessários.
 7. No FinanceFlow, abra **Configurações → Google Drive** e informe:

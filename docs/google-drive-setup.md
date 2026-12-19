@@ -17,7 +17,7 @@ In [Google Cloud Console](https://console.cloud.google.com/):
 
 Create an OAuth client ID for a **Web application**. Add these authorized JavaScript origins:
 
-- `https://kaykyferro.github.io`
+- `https://morfylabs.github.io`
 - `http://localhost:8000`
 
 Add any other host that will serve the app. Origins contain the scheme and host, with no path.
