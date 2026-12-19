@@ -17,36 +17,76 @@
   <script defer src="js/installer.js"></script>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="ff-logo" viewBox="0 0 40 40">
+        <linearGradient id="ff-grad" x1="4" y1="2" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0" style="stop-color:color-mix(in srgb,var(--green),#fff 24%)"/>
+          <stop offset="1" style="stop-color:var(--green)"/>
+        </linearGradient>
+        <rect width="40" height="40" rx="11" fill="url(#ff-grad)"/>
+        <path d="M0 29 C9 24 14 33 22 28 S34 22 40 26 V40 H0Z" fill="#fff" opacity=".08"/>
+        <path d="M13 31V14Q13 9.5 17.5 9.5H27" fill="none" stroke="var(--on-green)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13 21H20.5Q24 21 26 17.5" fill="none" stroke="var(--on-green)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28.5" cy="28.5" r="3" fill="var(--on-green)" opacity=".85"/>
+      </symbol>
+      <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="8" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.8"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.8"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.8"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.8L12 13l8.7-5.2M12 13v8"/></symbol>
+      <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.5h10.2l2-7.5H6.1"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 016.5 5H18v3.5"/><path d="M4 7.5v9A2.5 2.5 0 006.5 19H20V8.5H6.5A2.5 2.5 0 014 6"/><circle cx="16" cy="13.7" r="1"/></symbol>
+      <symbol id="i-reports" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-5"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 000 17z" fill="currentColor"/></symbol>
+      <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9.5L5.6 4.5h12.8L20 9.5"/><path d="M4 9.5a2.67 2.67 0 005.33 0 2.67 2.67 0 005.34 0 2.67 2.67 0 005.33 0"/><path d="M5 12.5V20h14v-7.5M10 20v-4.5h4V20"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0014 4l2-2"/><path d="M20 20v-5h-5"/></symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>
+      <symbol id="i-arrow-down-right" viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 20V5M8 5L4.5 8.5M8 5l3.5 3.5M16 4v15M16 19l-3.5-3.5M16 19l3.5-3.5"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 5H6.5l6 7-6 7H18"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 01-.6-8.96A6 6 0 0118 10.5a3.75 3.75 0 01-.5 7.5z"/></symbol>
+    </defs>
+  </svg>
+
   <div class="app-shell">
     <aside class="sidebar" aria-label="Navegação principal">
       <a class="brand" href="#dashboard" aria-label="FinanceFlow, início">
-        <span class="brand-mark" aria-hidden="true">F</span>
+        <svg class="brand-mark" aria-hidden="true" focusable="false"><use href="#ff-logo"/></svg>
         <span><strong>FinanceFlow</strong><small>Gestão da loja</small></span>
       </a>
       <div class="side-section-label">MENU</div>
       <nav class="nav-list">
-        <button class="nav-item active" data-view="dashboard"><span class="nav-icon">⌂</span>Visão geral</button>
-        <button class="nav-item" data-view="inventory"><span class="nav-icon">▦</span>Estoque</button>
-        <button class="nav-item" data-view="purchases"><span class="nav-icon">＋</span>Compras</button>
-        <button class="nav-item" data-view="finance"><span class="nav-icon">↗</span>Financeiro</button>
-        <button class="nav-item" data-view="reports"><span class="nav-icon">▥</span>Relatórios</button>
-        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span>Configurações</button>
+        <button class="nav-item active" data-view="dashboard"><svg class="icon nav-icon" aria-hidden="true"><use href="#i-overview"/></svg>Visão geral</button>
+        <button class="nav-item" data-view="inventory"><svg class="icon nav-icon" aria-hidden="true"><use href="#i-box"/></svg>Estoque</button>
+        <button class="nav-item" data-view="purchases"><svg class="icon nav-icon" aria-hidden="true"><use href="#i-cart"/></svg>Compras</button>
+        <button class="nav-item" data-view="finance"><svg class="icon nav-icon" aria-hidden="true"><use href="#i-wallet"/></svg>Financeiro</button>
+        <button class="nav-item" data-view="reports"><svg class="icon nav-icon" aria-hidden="true"><use href="#i-reports"/></svg>Relatórios</button>
+        <button class="nav-item" data-view="settings"><svg class="icon nav-icon" aria-hidden="true"><use href="#i-settings"/></svg>Configurações</button>
       </nav>
       <div class="sidebar-spacer"></div>
-      <div class="sidebar-note"><span class="status-dot"></span><span>Os dados ficam neste dispositivo. Conecte o Drive para compartilhar com a equipe.</span></div>
-      <button class="theme-button" id="themeToggle" type="button"><span>◐</span> Aparência</button>
+      <div class="sidebar-note">
+        <svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>
+        <div><strong>Dados só neste dispositivo</strong><span>Sem o Drive conectado, limpar o navegador ou trocar de computador apaga seus dados. Conecte para ter cópia e compartilhar com a equipe.</span><button class="note-link" type="button" data-view="settings">Conectar o Drive</button></div>
+      </div>
+      <button class="theme-button" id="themeToggle" type="button"><svg class="icon" aria-hidden="true"><use href="#i-theme"/></svg> Aparência</button>
     </aside>
 
     <main class="main-area">
       <header class="topbar">
         <div class="store-control">
           <label for="storeSelect">LOJA ATIVA</label>
-          <div class="store-select-wrap"><span class="store-icon">▦</span><select id="storeSelect" aria-label="Selecionar loja"><option value="">Nenhuma loja</option></select><button class="small-add" id="addStoreTop" type="button" title="Adicionar loja" aria-label="Adicionar loja">＋</button></div>
+          <div class="store-select-wrap"><svg class="icon store-icon" aria-hidden="true"><use href="#i-store"/></svg><select id="storeSelect" aria-label="Selecionar loja"><option value="">Nenhuma loja</option></select><button class="small-add" id="addStoreTop" type="button" title="Adicionar loja" aria-label="Adicionar loja"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
         </div>
         <div class="topbar-actions">
           <div class="sync-status" id="syncStatus" role="status" aria-live="polite"><span class="status-dot"></span><span id="syncLabel">Somente neste dispositivo</span></div>
-          <button class="button button-quiet" id="syncNow" type="button" title="Atualizar agora no Google Drive"><span class="refresh-icon">↻</span><span class="sync-button-label">Atualizar agora</span></button>
-          <button class="avatar-button" id="openSettings" type="button" title="Abrir configurações">K</button>
+          <button class="button button-quiet" id="syncNow" type="button" title="Atualizar agora no Google Drive"><svg class="icon refresh-icon" aria-hidden="true"><use href="#i-refresh"/></svg><span class="sync-button-label">Atualizar agora</span></button>
+          <button class="avatar-button" id="openSettings" type="button" title="Abrir configurações" aria-label="Abrir configurações">K</button>
         </div>
       </header>
       <section class="page-content" id="viewRoot" tabindex="-1"></section>
@@ -54,11 +94,12 @@
   </div>
 
   <nav class="mobile-nav" aria-label="Navegação móvel">
-    <button class="active" data-view="dashboard"><span>⌂</span>Início</button>
-    <button data-view="inventory"><span>▦</span>Estoque</button>
-    <button data-view="purchases"><span>＋</span>Compras</button>
-    <button data-view="finance"><span>↗</span>Financeiro</button>
-    <button data-view="settings"><span>⚙</span>Ajustes</button>
+    <button class="active" data-view="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-overview"/></svg>Visão geral</button>
+    <button data-view="inventory"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Estoque</button>
+    <button data-view="purchases"><svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg>Compras</button>
+    <button data-view="finance"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>Financeiro</button>
+    <button data-view="reports"><svg class="icon" aria-hidden="true"><use href="#i-reports"/></svg>Relatórios</button>
+    <button data-view="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Config.</button>
   </nav>
 
   <div class="modal" id="modal" aria-hidden="true">

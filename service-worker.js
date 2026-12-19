@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "financeflow-0.1.0-beta.1";
+const CACHE_NAME = "financeflow-0.1.0-beta.1-visual2";
 const APP_SHELL_PATHS = [
   "./",
   "./index.html",
