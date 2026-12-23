@@ -43,6 +43,21 @@ jobs:
         with:
           name: FinanceFlow-fotos
           path: capturas/*.png
+      - name: Instalar e abrir de verdade
+        shell: pwsh
+        run: ./scripts/testar-instalador.ps1 -Setup (Get-Item artifacts\*.exe).FullName -Fotos capturas
+      - name: Ver como abre a versão 0.1.0 (diagnóstico)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          curl.exe -sSL -o antiga.exe https://github.com/MorfyLabs/FinanceFlow/releases/download/v0.1.0/FinanceFlow-Setup-0.1.0.exe
+          ./scripts/testar-instalador.ps1 -Setup "$PWD\antiga.exe" -Fotos capturas -Prefixo antiga -SemLog
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FinanceFlow-abertura
+          path: capturas/*-tela-*.png
       - name: Ver se a versão já foi publicada
         if: github.ref == 'refs/heads/main'
         shell: pwsh

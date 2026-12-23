@@ -1,9 +1,7 @@
-Primeira versão do FinanceFlow como programa de Windows, com os dados só no computador.
+Correção de abertura e instalador novo.
 
-- Vendas, estoque e compras integrados ao financeiro
-- Dashboard, lançamentos, relatórios (CSV e PDF), categorias, orçamentos
-- Temas escuro e claro
+- O programa passa a usar só o DirectX 12 (com alternativa para PCs sem ele) e não depende mais do Visual C++ Redistributable
+- Se algo impedir a abertura, aparece uma mensagem e fica registrado em `%LOCALAPPDATA%\MorfyLabs\FinanceFlow\financeflow.log`
+- Instalador com a logo e o visual do FinanceFlow
 
-**Instalar:** baixe o `FinanceFlow-Setup` abaixo. O instalador não tem assinatura digital, então o Windows pode avisar antes de abrir.
-
-**Quem usava a beta antiga:** os dados não são importados. Desinstale a versão antiga para não ficar com dois atalhos.
+**Instalar:** baixe o `FinanceFlow-Setup` abaixo e instale por cima; seus dados continuam. O instalador não tem assinatura digital, então o Windows pode avisar antes de abrir.

@@ -20,4 +20,5 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 
 [target.'cfg(windows)'.dependencies]
 eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "clipboard"] }
+pollster = "0.4"
 rfd = "0.15"
