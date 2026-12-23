@@ -1,10 +1,9 @@
-# FinanceFlow 0.1 BETA
+Primeira versão do FinanceFlow como programa de Windows, com os dados só no computador.
 
-Primeira versão instalável do FinanceFlow para Windows.
+- Vendas, estoque e compras integrados ao financeiro
+- Dashboard, lançamentos, relatórios (CSV e PDF), categorias, orçamentos
+- Temas escuro e claro
 
-- Instalador NSIS para Windows x64.
-- Verificação, download e instalação de novas versões dentro do app.
-- Versão web instalável como aplicativo no navegador, com atualização pelo próprio app.
-- Controle local de lojas, caixa e estoque, com sincronização opcional pelo Google Drive.
+**Instalar:** baixe o `FinanceFlow-Setup` abaixo. O instalador não tem assinatura digital, então o Windows pode avisar antes de abrir.
 
-Para usar a sincronização pelo Drive, configure o projeto OAuth seguindo `docs/google-drive-setup.md`.
+**Quem usava a beta antiga:** os dados não são importados. Desinstale a versão antiga para não ficar com dois atalhos.

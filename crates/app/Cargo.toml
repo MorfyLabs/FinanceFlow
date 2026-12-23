@@ -1,0 +1,23 @@
+[package]
+name = "financeflow-app"
+description = "FinanceFlow: finanças pessoais, com os dados só no seu computador"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "FinanceFlow"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1.34"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
+financeflow-core = { path = "../core" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "clipboard"] }
+rfd = "0.15"

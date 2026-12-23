@@ -1,0 +1,66 @@
+name: Windows
+
+# Testa e gera o instalador (fica como artefato). Na main, publica a Release v<versão do Cargo.toml> se ela ainda não existe.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Testes
+        run: cargo test --locked
+      - name: Compilar
+        run: cargo build --release --locked
+      - name: Fotos das telas (confere que o programa abre e desenha no Windows)
+        shell: pwsh
+        run: |
+          $p = Start-Process target\release\FinanceFlow.exe -ArgumentList "--capturas","capturas" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "capturas falharam: $($p.ExitCode)" }
+      - name: Gerar o instalador
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          "VERSION=$version" >> $env:GITHUB_ENV
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" installer\FinanceFlow.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinanceFlow-instalador
+          path: artifacts/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinanceFlow-fotos
+          path: capturas/*.png
+      - name: Ver se a versão já foi publicada
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release view "v$env:VERSION" *> $null
+          if ($LASTEXITCODE -ne 0) { "PUBLISH=yes" >> $env:GITHUB_ENV }
+          exit 0
+      - name: Publicar a Release
+        if: env.PUBLISH == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: FinanceFlow ${{ env.VERSION }}
+          body_path: RELEASE_NOTES.md
+          make_latest: true
+          files: artifacts/*.exe
+          fail_on_unmatched_files: true
