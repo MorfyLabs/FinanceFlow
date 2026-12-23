@@ -4,6 +4,7 @@ pub mod db;
 pub mod export;
 pub mod format;
 pub mod rules;
+pub mod store;
 
 use chrono::{Datelike, NaiveDate};
 
@@ -73,8 +74,10 @@ pub struct Category {
     pub id: i64,
     pub name: String,
     pub kind: Kind,
-    /// As duas categorias de poupança, que não podem ser removidas.
+    /// As duas categorias de poupança, que ficam fora de entradas e saídas.
     pub savings: bool,
+    /// Usada pelo próprio programa (poupança, vendas, compras): não pode ser removida.
+    pub system: bool,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -93,6 +96,8 @@ pub struct Transaction {
     pub installments: u32,
     /// Liga as parcelas de uma mesma compra.
     pub group: Option<i64>,
+    /// A venda ou compra que gerou o lançamento.
+    pub order: Option<i64>,
 }
 
 /// O que o formulário entrega. `amount` é o valor de cada parcela.

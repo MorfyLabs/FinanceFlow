@@ -81,3 +81,24 @@ pub fn parse_date(text: &str) -> Option<NaiveDate> {
     }
     NaiveDate::from_ymd_opt(year, month, day).filter(|_| (1970..=2200).contains(&year))
 }
+
+/// Quantidades são guardadas em milésimos: 1500 é "1,5".
+pub fn quantity(milli: i64) -> String {
+    let text = number(milli / 10);
+    let rest = (milli % 10).abs();
+    let full = if rest == 0 { text } else { format!("{text}{rest}") };
+    full.trim_end_matches('0').trim_end_matches(',').to_string()
+}
+
+/// Lê "3", "1,5" ou "0,250" (até três casas). Devolve milésimos.
+pub fn parse_quantity(text: &str) -> Option<i64> {
+    let clean = text.trim().replace(',', ".");
+    let (whole, decimals) = clean.split_once('.').unwrap_or((&clean, ""));
+    let digits = |s: &str| s.chars().all(|c| c.is_ascii_digit());
+    if whole.len() > 9 || decimals.len() > 3 || !digits(whole) || !digits(decimals) || whole.is_empty() && decimals.is_empty() {
+        return None;
+    }
+    let whole: i64 = if whole.is_empty() { 0 } else { whole.parse().ok()? };
+    let decimals: i64 = format!("{decimals:0<3}").parse().ok()?;
+    Some(whole * 1000 + decimals)
+}

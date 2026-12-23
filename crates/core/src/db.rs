@@ -31,7 +31,7 @@ impl From<rusqlite::Error> for Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-fn invalid<T>(text: &str) -> Result<T> {
+pub(crate) fn invalid<T>(text: &str) -> Result<T> {
     Err(Error::Invalid(text.to_string()))
 }
 
@@ -50,6 +50,7 @@ CREATE TABLE categories (
   name TEXT NOT NULL,
   kind INTEGER NOT NULL,
   savings INTEGER NOT NULL DEFAULT 0,
+  system INTEGER NOT NULL DEFAULT 0,
   UNIQUE (name, kind)
 );
 CREATE TABLE transactions (
@@ -62,8 +63,47 @@ CREATE TABLE transactions (
   paid INTEGER NOT NULL DEFAULT 0,
   installment INTEGER NOT NULL DEFAULT 1,
   installments INTEGER NOT NULL DEFAULT 1,
-  group_id INTEGER
+  group_id INTEGER,
+  order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE
 );
+CREATE TABLE products (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  code TEXT NOT NULL DEFAULT '',
+  unit TEXT NOT NULL,
+  price INTEGER NOT NULL CHECK (price >= 0),
+  cost INTEGER NOT NULL CHECK (cost >= 0),
+  min_stock INTEGER NOT NULL CHECK (min_stock >= 0),
+  archived INTEGER NOT NULL DEFAULT 0
+);
+CREATE UNIQUE INDEX products_code ON products(code) WHERE code <> '' AND archived = 0;
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind INTEGER NOT NULL,
+  date TEXT NOT NULL,
+  party TEXT NOT NULL DEFAULT '',
+  payment TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  discount INTEGER NOT NULL DEFAULT 0 CHECK (discount >= 0),
+  total INTEGER NOT NULL CHECK (total > 0)
+);
+CREATE TABLE order_items (
+  id INTEGER PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  qty INTEGER NOT NULL CHECK (qty > 0),
+  price INTEGER NOT NULL CHECK (price >= 0),
+  cost INTEGER NOT NULL CHECK (cost >= 0)
+);
+CREATE TABLE stock_moves (
+  id INTEGER PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  date TEXT NOT NULL,
+  qty INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE
+);
+CREATE INDEX stock_moves_product ON stock_moves(product_id);
 CREATE INDEX transactions_month ON transactions(month);
 CREATE TABLE budgets (
   id INTEGER PRIMARY KEY,
@@ -75,11 +115,12 @@ CREATE TABLE budgets (
   UNIQUE (category_id, period, year, idx)
 );
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-INSERT INTO categories (name, kind, savings) VALUES ('POUPANÇA (ENTRADA)', 0, 1), ('POUPANÇA (SAÍDA)', 1, 1);
+INSERT INTO categories (name, kind, savings, system) VALUES
+  ('POUPANÇA (ENTRADA)', 0, 1, 1), ('POUPANÇA (SAÍDA)', 1, 1, 1), ('VENDAS', 0, 0, 1), ('COMPRAS DE ESTOQUE', 1, 0, 1);
 ";
 
 pub struct Db {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl Db {
@@ -107,9 +148,9 @@ impl Db {
     }
 
     pub fn categories(&self) -> Result<Vec<Category>> {
-        let mut stmt = self.conn.prepare("SELECT id, name, kind, savings FROM categories ORDER BY name")?;
+        let mut stmt = self.conn.prepare("SELECT id, name, kind, savings, system FROM categories ORDER BY name")?;
         let rows = stmt.query_map([], |r| {
-            Ok(Category { id: r.get(0)?, name: r.get(1)?, kind: Kind::from_code(r.get(2)?), savings: r.get(3)? })
+            Ok(Category { id: r.get(0)?, name: r.get(1)?, kind: Kind::from_code(r.get(2)?), savings: r.get(3)?, system: r.get(4)? })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
@@ -135,8 +176,8 @@ impl Db {
     }
 
     pub fn delete_category(&self, id: i64) -> Result<()> {
-        let savings: bool = self.conn.query_row("SELECT savings FROM categories WHERE id = ?1", [id], |r| r.get(0))?;
-        if savings {
+        let system: bool = self.conn.query_row("SELECT system FROM categories WHERE id = ?1", [id], |r| r.get(0))?;
+        if system {
             return invalid("Esta é uma categoria fixa do sistema e não pode ser removida.");
         }
         let used: i64 = self.conn.query_row(
@@ -155,7 +196,7 @@ impl Db {
     pub fn transactions(&self) -> Result<Vec<Transaction>> {
         let mut stmt = self.conn.prepare(
             "SELECT t.id, c.kind, c.id, c.name, c.savings, t.amount, t.date, t.month, t.note, t.paid, t.installment, t.installments,
-                    t.group_id
+                    t.group_id, t.order_id
              FROM transactions t JOIN categories c ON c.id = t.category_id ORDER BY t.date DESC, t.id DESC",
         )?;
         let rows = stmt.query_map([], |r| {
@@ -174,6 +215,7 @@ impl Db {
                 installment: r.get(10)?,
                 installments: r.get(11)?,
                 group: r.get(12)?,
+                order: r.get(13)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -225,10 +267,21 @@ impl Db {
     /// Altera só esta transação (as outras parcelas ficam como estão).
     pub fn update_transaction(&self, id: i64, tx: &NewTransaction) -> Result<()> {
         Self::check(tx)?;
+        self.check_free(id)?;
         self.conn.execute(
             "UPDATE transactions SET category_id = ?2, amount = ?3, date = ?4, month = ?5, note = ?6, paid = ?7 WHERE id = ?1",
             params![id, tx.category_id, tx.amount, tx.date.format("%Y-%m-%d").to_string(), tx.month.0, tx.note.trim(), tx.paid],
         )?;
+        Ok(())
+    }
+
+    /// Lançamentos de venda ou compra só mudam junto com ela, senão o estoque fica errado.
+    fn check_free(&self, id: i64) -> Result<()> {
+        let order: Option<Option<i64>> =
+            self.conn.query_row("SELECT order_id FROM transactions WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        if order.flatten().is_some() {
+            return invalid("Este lançamento veio de uma venda ou compra. Cancele a venda ou compra para desfazê-lo.");
+        }
         Ok(())
     }
 
@@ -239,6 +292,7 @@ impl Db {
 
     /// `all`: apaga todas as parcelas da mesma compra.
     pub fn delete_transaction(&self, id: i64, all: bool) -> Result<()> {
+        self.check_free(id)?;
         if all {
             self.conn.execute(
                 "DELETE FROM transactions WHERE id = ?1 OR group_id = (SELECT group_id FROM transactions WHERE id = ?1)",
@@ -335,7 +389,7 @@ impl Db {
 }
 
 /// Mesma data `months` meses depois (o dia 31 vira o último dia do mês).
-fn shift(date: NaiveDate, months: u32) -> NaiveDate {
+pub(crate) fn shift(date: NaiveDate, months: u32) -> NaiveDate {
     let month = Month::of(date).add(months as i32);
     (1..=date.day())
         .rev()

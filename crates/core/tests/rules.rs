@@ -97,7 +97,7 @@ fn data_survives_reopening_and_backup() {
     }
     for file in [&path, &dir.join("copia.db")] {
         let db = Db::open(file).unwrap();
-        assert_eq!(db.categories().unwrap().len(), 3);
+        assert_eq!(db.categories().unwrap().len(), 5);
         assert_eq!(db.settings().unwrap(), Settings { carry_over: true, dark: false });
     }
     std::fs::remove_dir_all(dir).unwrap();
