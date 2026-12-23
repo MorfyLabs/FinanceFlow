@@ -30,8 +30,8 @@ pub struct State {
 }
 
 pub fn show(app: &mut App, ui: &mut Ui, t: &Theme) {
-    widgets::header(ui, t, "Transações", "Gerencie todas as suas movimentações", |ui| {
-        if widgets::button(ui, t, "Nova transação", Some(Icon::Plus), Style::Primary).clicked() {
+    widgets::header(ui, t, "Lançamentos", "Tudo o que entra e sai do caixa", |ui| {
+        if widgets::button(ui, t, "Novo lançamento", Some(Icon::Plus), Style::Primary).clicked() {
             app.dialog = Some(dialogs::Dialog::new_transaction(app.today, app.month));
         }
         widgets::month_picker(ui, t, &mut app.month, financeflow_core::Month::of(app.today));
@@ -69,13 +69,13 @@ pub fn show(app: &mut App, ui: &mut Ui, t: &Theme) {
         .collect();
     if list.is_empty() {
         widgets::card(ui, t, |ui| {
-            widgets::empty(ui, t, Icon::Transactions, "Nenhuma transação encontrada", "Troque o mês ou os filtros, ou adicione uma nova.")
+            widgets::empty(ui, t, Icon::Transactions, "Nenhum lançamento encontrado", "Troque o mês ou os filtros, ou adicione uma nova.")
         });
         return;
     }
     let total = |kind| list.iter().filter(|x| x.kind == kind).map(|x| x.amount).sum::<i64>();
     ui.horizontal(|ui| {
-        text(ui, regular(13.0), t.muted, format!("{} transaç{}", list.len(), if list.len() == 1 { "ão" } else { "ões" }));
+        text(ui, regular(13.0), t.muted, format!("{} lançamento{}", list.len(), if list.len() == 1 { "" } else { "s" }));
         text(ui, semibold(13.0), t.green, format!("+ {}", money(total(Kind::Entrada))));
         text(ui, semibold(13.0), t.red, format!("- {}", money(total(Kind::Saida))));
     });
@@ -128,11 +128,19 @@ fn row(app: &mut App, ui: &mut Ui, t: &Theme, tx: &Transaction) {
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            if widgets::icon_button(ui, t, Icon::Trash, "Excluir").clicked() {
-                app.dialog = Some(dialogs::Dialog::DeleteTransaction(tx.clone()));
-            }
-            if widgets::icon_button(ui, t, Icon::Edit, "Editar").clicked() {
-                app.dialog = Some(dialogs::Dialog::edit_transaction(tx));
+            if let Some(order) = tx.order {
+                if widgets::icon_button(ui, t, Icon::Close, "Cancelar a venda ou compra").clicked() {
+                    app.dialog = Some(dialogs::Dialog::CancelOrder(order, tx.note.clone()));
+                }
+                // O lugar do botão de editar, para os valores ficarem alinhados.
+                ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
+            } else {
+                if widgets::icon_button(ui, t, Icon::Trash, "Excluir").clicked() {
+                    app.dialog = Some(dialogs::Dialog::DeleteTransaction(tx.clone()));
+                }
+                if widgets::icon_button(ui, t, Icon::Edit, "Editar").clicked() {
+                    app.dialog = Some(dialogs::Dialog::edit_transaction(tx));
+                }
             }
             ui.add_space(10.0);
             let sign = if income { "+" } else { "-" };

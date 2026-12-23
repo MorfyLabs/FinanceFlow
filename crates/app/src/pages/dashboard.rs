@@ -3,14 +3,15 @@ use crate::theme::{CHART, Theme, bold, regular, semibold};
 use crate::widgets::{self, Style, text};
 use crate::{App, Page, dialogs};
 use egui::{Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
-use financeflow_core::format::{day_month, money};
+use financeflow_core::format::{day_month, money, quantity};
+use financeflow_core::store::OrderKind;
 use financeflow_core::rules::{BudgetStatus, Level, budget_status, distribution, summary};
 use financeflow_core::{Kind, Period};
 
 pub fn show(app: &mut App, ui: &mut Ui, t: &Theme) {
-    widgets::header(ui, t, "Dashboard", "Visão geral das suas finanças", |ui| {
-        if widgets::button(ui, t, "Nova transação", Some(Icon::Plus), Style::Primary).clicked() {
-            app.dialog = Some(dialogs::Dialog::new_transaction(app.today, app.month));
+    widgets::header(ui, t, "Dashboard", "Visão geral da loja", |ui| {
+        if widgets::button(ui, t, "Nova venda", Some(Icon::Cart), Style::Primary).clicked() {
+            app.dialog = Some(dialogs::Dialog::Order(Box::new(crate::store_dialogs::OrderForm::new(OrderKind::Sale, app.today))));
         }
         widgets::month_picker(ui, t, &mut app.month, financeflow_core::Month::of(app.today));
     });
@@ -37,6 +38,7 @@ pub fn show(app: &mut App, ui: &mut Ui, t: &Theme) {
             }
         });
     }
+    store_row(app, ui, t);
     ui.add_space(4.0);
 
     let slices = distribution(&app.data.transactions, app.month);
@@ -89,7 +91,7 @@ pub fn show(app: &mut App, ui: &mut Ui, t: &Theme) {
     ui.add_space(4.0);
 
     // O que ainda falta confirmar no mês.
-    let pending: Vec<_> = app.data.transactions.iter().filter(|x| x.month == app.month && !x.paid).rev().cloned().collect();
+    let pending: Vec<_> = app.data.transactions.iter().filter(|x| !x.paid && (x.month == app.month || x.date < app.today)).rev().cloned().collect();
     if !pending.is_empty() {
         widgets::card(ui, t, |ui| {
             ui.horizontal(|ui| {
@@ -103,6 +105,12 @@ pub fn show(app: &mut App, ui: &mut Ui, t: &Theme) {
                     widgets::icon_tile(ui, t, if income { Icon::Up } else { Icon::Down }, if income { t.green } else { t.red }, 32.0);
                     text(ui, semibold(13.5), t.text, &tx.category);
                     text(ui, regular(12.5), t.muted, day_month(tx.date));
+                    if !tx.note.is_empty() {
+                        text(ui, regular(12.5), t.muted, &tx.note);
+                    }
+                    if tx.date < app.today {
+                        widgets::badge(ui, t, "Atrasado", t.red);
+                    }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if widgets::button(ui, t, "Confirmar", Some(Icon::Check), Style::Secondary).clicked() {
                             let ctx = ui.ctx().clone();
@@ -117,6 +125,56 @@ pub fn show(app: &mut App, ui: &mut Ui, t: &Theme) {
                 app.page = Page::Transactions;
             }
         });
+    }
+}
+
+/// Vendas, lucro, o que falta receber e pagar, e o estoque baixo.
+fn store_row(app: &mut App, ui: &mut Ui, t: &Theme) {
+    let sales: Vec<_> = app.data.orders.iter().filter(|o| o.kind == OrderKind::Sale && o.month() == app.month).collect();
+    let revenue: i64 = sales.iter().map(|o| o.total).sum();
+    let profit: i64 = sales.iter().map(|o| o.profit()).sum();
+    let open = |kind| app.data.transactions.iter().filter(move |x| !x.paid && !x.savings && x.kind == kind);
+    let receivable: i64 = open(Kind::Entrada).map(|x| x.amount).sum();
+    let payable: i64 = open(Kind::Saida).map(|x| x.amount).sum();
+    let late = |kind| open(kind).filter(|x| x.date < app.today).map(|x| x.amount).sum::<i64>();
+    let note = |value: i64| if value > 0 { format!("{} em atraso", money(value)) } else { "Nada em atraso".to_string() };
+    let cards = [
+        ("Vendas do mês", money(revenue), format!("{} venda{}", sales.len(), if sales.len() == 1 { "" } else { "s" })),
+        ("Lucro bruto", money(profit), "Vendas menos o custo dos itens".to_string()),
+        ("A receber", money(receivable), note(late(Kind::Entrada))),
+        ("A pagar", money(payable), note(late(Kind::Saida))),
+    ];
+    let per_row = if ui.available_width() < 900.0 { 2 } else { 4 };
+    for row in cards.chunks(per_row) {
+        ui.columns(per_row, |columns| {
+            for (ui, (label, value, note)) in columns.iter_mut().zip(row) {
+                widgets::card(ui, t, |ui| {
+                    ui.spacing_mut().item_spacing.y = 4.0;
+                    text(ui, semibold(13.0), t.muted, *label);
+                    text(ui, bold(21.0), t.text, value);
+                    text(ui, regular(12.0), t.muted, note);
+                });
+            }
+        });
+    }
+    let low: Vec<_> = app.data.products.iter().filter(|p| !p.archived && p.low()).collect();
+    if low.is_empty() {
+        return;
+    }
+    let mut go = false;
+    widgets::card(ui, t, |ui| {
+        ui.horizontal(|ui| {
+            widgets::icon_tile(ui, t, Icon::Alert, t.amber, 32.0);
+            text(ui, semibold(14.0), t.text, format!("Estoque baixo: {} produto{}", low.len(), if low.len() == 1 { "" } else { "s" }));
+            let names = low.iter().take(3).map(|p| format!("{} ({})", p.name, quantity(p.stock))).collect::<Vec<_>>().join(", ");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                go = widgets::button(ui, t, "Ver estoque", None, Style::Secondary).clicked();
+                ui.add(egui::Label::new(egui::RichText::new(names).font(regular(12.5)).color(t.muted)).truncate());
+            });
+        });
+    });
+    if go {
+        app.page = Page::Stock;
     }
 }
 

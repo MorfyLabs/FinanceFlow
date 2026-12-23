@@ -4,6 +4,7 @@ use crate::icons::Icon;
 use crate::theme::{Theme, bold, regular, semibold};
 use crate::widgets::{self, Style, text};
 use crate::App;
+use crate::store_dialogs::{self, AdjustForm, OrderForm, ProductForm};
 use chrono::NaiveDate;
 use egui::{CornerRadius, Stroke, Ui};
 use financeflow_core::format::{date, money, number, parse_date, parse_money};
@@ -41,6 +42,12 @@ pub enum Dialog {
     DeleteTransaction(Transaction),
     DeleteCategory(i64, String),
     DeleteBudget(i64, String),
+    Order(Box<OrderForm>),
+    Product(ProductForm),
+    Adjust(AdjustForm),
+    History(String, Vec<financeflow_core::store::Move>),
+    CancelOrder(i64, String),
+    DeleteProduct(i64, String),
 }
 
 impl Dialog {
@@ -97,7 +104,7 @@ impl Dialog {
 
 /// O que fazer com a janela depois do quadro.
 #[derive(PartialEq)]
-enum After {
+pub(crate) enum After {
     Keep,
     Close,
 }
@@ -125,6 +132,28 @@ pub fn show(app: &mut App, ctx: &egui::Context, t: &Theme) {
                 }
                 cancelled(ui)
             }
+            Dialog::Order(form) => store_dialogs::order(app, ui, t, form),
+            Dialog::Product(form) => store_dialogs::product(app, ui, t, form),
+            Dialog::Adjust(form) => store_dialogs::adjust(app, ui, t, form),
+            Dialog::History(name, moves) => store_dialogs::history(ui, t, name, moves),
+            Dialog::CancelOrder(id, name) => {
+                let message = format!("{name}: os itens voltam ao estoque como antes e os lançamentos são apagados.");
+                if confirm(ui, t, "Cancelar esta operação?", &message) {
+                    let result = app.db.cancel_order(*id);
+                    app.done(ui.ctx(), result);
+                    return After::Close;
+                }
+                cancelled(ui)
+            }
+            Dialog::DeleteProduct(id, name) => {
+                let message = format!("{name} sai do catálogo. Vendas e compras antigas continuam no histórico.");
+                if confirm(ui, t, "Remover produto?", &message) {
+                    let result = app.db.delete_product(*id);
+                    app.done(ui.ctx(), result);
+                    return After::Close;
+                }
+                cancelled(ui)
+            }
             Dialog::DeleteBudget(id, name) => {
                 let message = format!("O orçamento de {name} será removido. As transações continuam.");
                 if confirm(ui, t, "Remover orçamento?", &message) {
@@ -136,26 +165,26 @@ pub fn show(app: &mut App, ctx: &egui::Context, t: &Theme) {
             }
         });
     // Esc fecha; clicar fora só fecha as confirmações, para não perder um formulário preenchido.
-    let form = matches!(dialog, Dialog::Transaction(_) | Dialog::Budget(_));
+    let form = matches!(dialog, Dialog::Transaction(_) | Dialog::Budget(_) | Dialog::Order(_) | Dialog::Product(_) | Dialog::Adjust(_));
     let dismissed = if form { ctx.input(|i| i.key_pressed(egui::Key::Escape)) && !egui::Popup::is_any_open(ctx) } else { modal.should_close() };
     if modal.inner == After::Keep && !dismissed {
         app.dialog = Some(dialog);
     }
 }
 
-fn cancelled(ui: &Ui) -> After {
+pub(crate) fn cancelled(ui: &Ui) -> After {
     if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique("cancel"))).unwrap_or(false) { After::Close } else { After::Keep }
 }
 
-fn confirm(ui: &mut Ui, t: &Theme, title: &str, message: &str) -> bool {
+pub(crate) fn confirm(ui: &mut Ui, t: &Theme, title: &str, message: &str) -> bool {
     ui.set_width(380.0);
     text(ui, bold(18.0), t.text, title);
     text(ui, regular(13.5), t.muted, message);
     ui.add_space(8.0);
     let mut yes = false;
     ui.horizontal(|ui| {
-        yes = widgets::button(ui, t, "Remover", Some(Icon::Trash), Style::Danger).clicked();
-        if widgets::button(ui, t, "Cancelar", None, Style::Secondary).clicked() {
+        yes = widgets::button(ui, t, "Confirmar", Some(Icon::Check), Style::Danger).clicked();
+        if widgets::button(ui, t, "Voltar", None, Style::Secondary).clicked() {
             ui.data_mut(|d| d.insert_temp(egui::Id::unique("cancel"), true));
         }
     });
@@ -164,7 +193,7 @@ fn confirm(ui: &mut Ui, t: &Theme, title: &str, message: &str) -> bool {
 
 fn delete_transaction(app: &mut App, ui: &mut Ui, t: &Theme, tx: &Transaction) -> After {
     ui.set_width(420.0);
-    text(ui, bold(18.0), t.text, "Excluir transação?");
+    text(ui, bold(18.0), t.text, "Excluir lançamento?");
     text(ui, regular(13.5), t.muted, format!("{}  ·  {}  ·  {}", tx.category, money(tx.amount), date(tx.date)));
     if tx.installments > 1 {
         text(ui, regular(13.5), t.muted, format!("É a parcela {} de {}.", tx.installment, tx.installments));
@@ -194,7 +223,7 @@ fn delete_transaction(app: &mut App, ui: &mut Ui, t: &Theme, tx: &Transaction) -
 }
 
 /// Título e o X.
-fn title_bar(ui: &mut Ui, t: &Theme, title: &str) -> bool {
+pub(crate) fn title_bar(ui: &mut Ui, t: &Theme, title: &str) -> bool {
     let mut close = false;
     ui.horizontal(|ui| {
         text(ui, bold(20.0), t.text, title);
@@ -205,11 +234,11 @@ fn title_bar(ui: &mut Ui, t: &Theme, title: &str) -> bool {
     close
 }
 
-fn label(ui: &mut Ui, t: &Theme, value: &str) {
+pub(crate) fn label(ui: &mut Ui, t: &Theme, value: &str) {
     text(ui, semibold(12.5), t.muted, value);
 }
 
-fn field<'a>(value: &'a mut String, hint: &'static str, width: f32) -> egui::TextEdit<'a> {
+pub(crate) fn field<'a>(value: &'a mut String, hint: &'static str, width: f32) -> egui::TextEdit<'a> {
     egui::TextEdit::singleline(value).hint_text(hint).desired_width(width).margin(egui::Margin::symmetric(12, 10))
 }
 
@@ -227,7 +256,7 @@ fn category_combo(ui: &mut Ui, app: &App, kind: Kind, selected: &mut Option<i64>
 
 fn transaction(app: &mut App, ui: &mut Ui, t: &Theme, form: &mut TransactionForm) -> After {
     ui.set_width(560.0);
-    if title_bar(ui, t, if form.id.is_some() { "Editar transação" } else { "Nova transação" }) {
+    if title_bar(ui, t, if form.id.is_some() { "Editar lançamento" } else { "Novo lançamento" }) {
         return After::Close;
     }
     widgets::segmented(ui, t, &mut form.kind, &[(Kind::Saida, "Saída"), (Kind::Entrada, "Entrada")]);

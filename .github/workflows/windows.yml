@@ -1,0 +1,52 @@
+name: Windows
+
+# Testa e gera o instalador (fica como artefato). Uma Release só é publicada ao enviar uma tag v*.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Testes
+        run: cargo test --locked
+      - name: Compilar
+        run: cargo build --release --locked
+      - name: Fotos das telas (confere que o programa abre e desenha no Windows)
+        shell: pwsh
+        run: |
+          $p = Start-Process target\release\FinanceFlow.exe -ArgumentList "--capturas","capturas" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "capturas falharam: $($p.ExitCode)" }
+      - name: Gerar o instalador
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$version") { throw "A tag não bate com a versão $version" }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" installer\FinanceFlow.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinanceFlow-instalador
+          path: artifacts/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinanceFlow-fotos
+          path: capturas/*.png
+      - name: Publicar a Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.exe
+          fail_on_unmatched_files: true

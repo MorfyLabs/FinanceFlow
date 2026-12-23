@@ -64,7 +64,7 @@ fn list(app: &mut App, ui: &mut Ui, t: &Theme, kind: Kind, title: &str) {
                 ui.painter().circle_filled(dot.center(), 3.5, color);
                 text(ui, regular(14.0), t.text, &category.name);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if category.savings {
+                    if category.system {
                         widgets::badge(ui, t, "Fixa", t.violet);
                     } else if widgets::icon_button(ui, t, Icon::Trash, "Remover").clicked() {
                         app.dialog = Some(dialogs::Dialog::DeleteCategory(category.id, category.name.clone()));

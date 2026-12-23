@@ -12,6 +12,8 @@ enum Open {
     EditTransaction,
     DeleteInstallment,
     Budget,
+    Sale,
+    Product,
 }
 
 struct Scene(&'static str, Page, bool, bool, Open, (f32, f32));
@@ -34,6 +36,14 @@ const SCENES: &[Scene] = &[
     Scene("12-novo-orcamento", Page::Budgets, true, true, Open::Budget, NORMAL),
     Scene("13-dashboard-pequeno", Page::Dashboard, true, true, Open::Nothing, SMALL),
     Scene("14-transacoes-pequeno", Page::Transactions, false, true, Open::Nothing, SMALL),
+    Scene("15-vendas", Page::Sales, true, true, Open::Nothing, NORMAL),
+    Scene("16-estoque", Page::Stock, true, true, Open::Nothing, NORMAL),
+    Scene("17-compras", Page::Purchases, false, true, Open::Nothing, NORMAL),
+    Scene("18-nova-venda", Page::Sales, true, true, Open::Sale, NORMAL),
+    Scene("19-novo-produto", Page::Stock, false, true, Open::Product, NORMAL),
+    Scene("20-venda-pequena", Page::Sales, true, true, Open::Sale, SMALL),
+    Scene("21-estoque-pequeno", Page::Stock, false, true, Open::Nothing, SMALL),
+    Scene("22-dashboard-largo", Page::Dashboard, true, true, Open::Nothing, (1920.0, 1040.0)),
 ];
 
 /// Fotografa em `dir` as cenas cujo nome tem algum dos pedaços em `only` (vazio: todas).
@@ -58,6 +68,14 @@ pub fn run(dir: &Path, only: &[&str]) -> Result<usize, String> {
             Open::NewTransaction => Some(Dialog::new_transaction(demo::today(), month)),
             Open::EditTransaction => app.data.transactions.iter().find(|t| t.month == month && !t.note.is_empty()).map(Dialog::edit_transaction),
             Open::DeleteInstallment => installment.map(Dialog::DeleteTransaction),
+            Open::Product => Some(Dialog::Product(crate::store_dialogs::ProductForm::new(None))),
+            Open::Sale => {
+                let mut form = crate::store_dialogs::OrderForm::new(financeflow_core::store::OrderKind::Sale, demo::today());
+                for product in app.data.products.iter().take(3) {
+                    form.add(product);
+                }
+                Some(Dialog::Order(Box::new(form)))
+            }
             Open::Budget => Some(Dialog::budget(None, Period::Mensal, month.year(), month.month())),
         };
         let image = snapshot::capture(&ctx, size, 1.5, 6, |ui| app.ui(ui));

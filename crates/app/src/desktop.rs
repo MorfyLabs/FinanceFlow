@@ -7,6 +7,9 @@ struct Desktop(App);
 
 impl eframe::App for Desktop {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.0.set_today(chrono::Local::now().date_naive());
+        // Sem mexer no programa, ele ainda redesenha de vez em quando para a data virar.
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs(60));
         self.0.ui(ui);
     }
 }

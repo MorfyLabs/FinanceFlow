@@ -113,6 +113,27 @@ pub fn show(app: &mut App, ui: &mut Ui, t: &Theme) {
             });
         }
     });
+    let sales: Vec<_> = app.data.orders.iter().filter(|o| o.kind == financeflow_core::store::OrderKind::Sale && months.contains(&o.month())).collect();
+    if !sales.is_empty() {
+        let revenue: i64 = sales.iter().map(|o| o.total).sum();
+        let profit: i64 = sales.iter().map(|o| o.profit()).sum();
+        widgets::card(ui, t, |ui| {
+            ui.horizontal(|ui| {
+                text(ui, semibold(16.0), t.text, "Vendas da loja");
+                widgets::badge(ui, t, &format!("{}", sales.len()), t.blue);
+            });
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 36.0;
+                let average = revenue / sales.len() as i64;
+                for (label, value) in [("Vendido", revenue), ("Custo dos itens", revenue - profit), ("Lucro bruto", profit), ("Ticket médio", average)] {
+                    ui.vertical(|ui| {
+                        text(ui, regular(12.5), t.muted, label);
+                        text(ui, bold(18.0), t.text, money(value));
+                    });
+                }
+            });
+        });
+    }
     text(ui, regular(12.0), t.muted, "O relatório inclui transações pagas e pendentes; a poupança fica de fora dos totais.");
     if data.rows.len() > 1 {
         widgets::card(ui, t, |ui| {
