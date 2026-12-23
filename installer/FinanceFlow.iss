@@ -1,7 +1,7 @@
 ; Instalador do FinanceFlow (só para o usuário atual, sem pedir administrador).
 ; Os dados ficam em {localappdata}\MorfyLabs\FinanceFlow e não são tocados ao atualizar nem ao desinstalar.
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "0.1.0"
 #endif
 
 [Setup]

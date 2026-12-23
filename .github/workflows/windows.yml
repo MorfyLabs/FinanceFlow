@@ -1,11 +1,10 @@
 name: Windows
 
-# Testa e gera o instalador (fica como artefato). Uma Release só é publicada ao enviar uma tag v*.
+# Testa e gera o instalador (fica como artefato). Na main, publica a Release v<versão do Cargo.toml> se ela ainda não existe.
 on:
   pull_request:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +31,7 @@ jobs:
         run: |
           choco install innosetup --yes --no-progress
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$version") { throw "A tag não bate com a versão $version" }
+          "VERSION=$version" >> $env:GITHUB_ENV
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" installer\FinanceFlow.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
       - uses: actions/upload-artifact@v4
@@ -44,9 +43,24 @@ jobs:
         with:
           name: FinanceFlow-fotos
           path: capturas/*.png
+      - name: Ver se a versão já foi publicada
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release view "v$env:VERSION" *> $null
+          if ($LASTEXITCODE -ne 0) { "PUBLISH=yes" >> $env:GITHUB_ENV }
+          exit 0
       - name: Publicar a Release
-        if: github.ref_type == 'tag'
+        if: env.PUBLISH == 'yes'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: FinanceFlow ${{ env.VERSION }}
+          body_path: RELEASE_NOTES.md
+          make_latest: true
           files: artifacts/*.exe
           fail_on_unmatched_files: true
