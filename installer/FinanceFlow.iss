@@ -34,7 +34,7 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 
 [Messages]
 brazilianportuguese.WelcomeLabel1=Bem-vindo ao FinanceFlow
-brazilianportuguese.WelcomeLabel2=Vendas, estoque e financeiro da sua loja num lugar só, com os dados guardados no seu computador.%n%nVersão [name/ver]
+brazilianportuguese.WelcomeLabel2=Vendas, estoque e financeiro da sua loja num lugar só, com os dados guardados no seu computador.%n%nVersão {#MyAppVersion}
 brazilianportuguese.FinishedHeadingLabel=FinanceFlow instalado
 brazilianportuguese.FinishedLabelNoIcons=Comece cadastrando os produtos em Estoque e depois registre as vendas.
 brazilianportuguese.FinishedLabel=Comece cadastrando os produtos em Estoque e depois registre as vendas.
