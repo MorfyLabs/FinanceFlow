@@ -897,20 +897,21 @@ dependencies = [
 
 [[package]]
 name = "financeflow-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "eframe",
  "egui",
  "financeflow-core",
  "image",
+ "pollster 0.4.0",
  "rfd",
  "winresource",
 ]
 
 [[package]]
 name = "financeflow-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "rusqlite",
